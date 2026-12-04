@@ -12,10 +12,14 @@ It is currently in the early stages of development.
 * Built-in protection against dangerous `sudo apt upgrade` (the system will warn the user and suggest using `dist-upgrade` or `full-upgrade` instead).
 * Pre-installed `nala` package manager.
 * `zram` and `earlyoom` enabled by default for better performance on low-end hardware.
-* Gaming-optimized kernel.
+* Gaming-optimized config for kernel.
 * Based on the Ubuntu `devel` branch.
 * Custom TuquuC installer.
 * Cut out snapd.
+* beautiful, smooth and pixel design.
+
+## Important:
+❕The Tulasi icon pack is used, created by Shringar Studio (specifically designer Lee, also known as ShringarLee). You can check the icon files at /assets/icons/tulasi.
 
 ## Project Status
 ⚠️ **Early Development**: There is no ISO available yet.
