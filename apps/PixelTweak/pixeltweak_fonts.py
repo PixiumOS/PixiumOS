@@ -1,15 +1,11 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""Подключение локальных пиксельных шрифтов через fontconfig.
 """
-Подключение локальных пиксельных шрифтов: Pixelify Sans (интерфейс)
-и GNU Unifont (запасной, покрывает CJK, хинди, корейский и т. д.).
-
-Шрифты регистрируются при импорте модуля, до создания окон.
-"""
-from pixeltweak_bootstrap import core  # noqa: F401  (задаёт версии GTK до импорта gi)
-from gi.repository import GLib  # noqa: E402
+from pixeltweak_bootstrap import core  # noqa: F401  (задаёт версии gi)
+from gi.repository import GLib
 
 
+# ── Пиксельные шрифты: Pixelify Sans (интерфейс) + GNU Unifont (запасной/моно)
 def register_local_fonts():
     """Подключает .ttf/.otf из папок fonts/:
        ~/.local/share/pixeltweak/fonts, fonts/ рядом с программой,
@@ -33,6 +29,3 @@ def register_local_fonts():
                     fc.FcConfigAppFontAddFile(None, str(p).encode())
     except Exception as e:  # noqa: BLE001
         print("font register error:", e)
-
-
-register_local_fonts()

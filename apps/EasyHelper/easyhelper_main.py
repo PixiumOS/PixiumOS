@@ -1,20 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""EasyHelper — помощник новичка в PixiumOS. Точка входа."""
+"""EasyHelper — помощник новичка в PixiumOS."""
+import easyhelper_fonts  # noqa: F401  (регистрирует шрифты)
+import easyhelper_offline  # noqa: F401  (заполняет таблицы переводов)
 from easyhelper_app import App
-from easyhelper_fonts import register_local_fonts
-from easyhelper_i18n import reg_rows, set_lang
-from easyhelper_offline_data import OFFLINE_ROWS
-from easyhelper_settings import load_lang
-
-
-def main():
-    """Подключает шрифты, загружает язык и офлайн-таблицы, запускает приложение."""
-    register_local_fonts()
-    set_lang(load_lang())
-    reg_rows(OFFLINE_ROWS)
-    App().run(None)
 
 
 if __name__ == "__main__":
-    main()
+    App().run(None)

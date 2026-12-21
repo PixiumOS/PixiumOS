@@ -1,12 +1,11 @@
-"""
-Работа с INI-файлами (zram-generator.conf, gamemode.ini): чтение и точечное изменение ключей.
-"""
+"""Чтение и точечное изменение INI-файлов (zram-generator, gamemode)."""
 import configparser
 import re
 
 from pixeltweak_utils import read_file
 
 
+# Терпимое чтение: битый или отсутствующий файл даёт пустой конфиг.
 def read_ini(path: str, inline=None) -> configparser.ConfigParser:
     kw = {"inline_comment_prefixes": inline} if inline else {}
     cfg = configparser.ConfigParser(interpolation=None, strict=False,
@@ -16,27 +15,27 @@ def read_ini(path: str, inline=None) -> configparser.ConfigParser:
     except configparser.Error:
         pass
     return cfg
-
-
+ 
+ 
 def ini_get(cfg, section: str, key: str, default: str) -> str:
     try:
         val = cfg.get(section, key, fallback=default)
     except configparser.Error:
         return default
     return val if val else default
-
-
+ 
+ 
 def ini_set(text: str, section: str, values: dict) -> str:
     """Поменять только нужные ключи в секции, не трогая остальные секции/комментарии."""
     out, done = [], set()
     in_sec = found = False
-
+ 
     def flush():
         for k, v in values.items():
             if k not in done:
                 out.append(f"{k} = {v}")
                 done.add(k)
-
+ 
     for line in text.splitlines():
         hm = re.match(r"^\s*\[([^\]]+)\]\s*$", line)
         if hm:

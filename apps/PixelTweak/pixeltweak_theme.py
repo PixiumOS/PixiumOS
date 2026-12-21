@@ -1,15 +1,10 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Цветовые палитры интерфейса: тёмная и светлая (под системную тему).
-
-Подстановки вида @name в CSS заменяются значениями отсюда (см. App.apply_css).
-Палитры сначала заполняются базовыми цветами, затем второй блок update()
-переопределяет их под пиксельный дизайн (скопирован из EasyHelper).
+"""Цветовые палитры тёмной и светлой темы.
 """
 from pixeltweak_bootstrap import core
 
-# ── Базовые палитры. Тёмная — ровно как в оригинале; светлая — под системную светлую тему.
+
+# ── Палитры. Тёмная — ровно как в оригинале; светлая — под системную светлую тему.
 DARK = dict(core.COLORS)
 DARK.update(
     lang_bg="#0f1a3d", lang_fg="#ffffff", lang_hover="#1a2a68", lang_pop="#141f45",
@@ -36,7 +31,8 @@ LIGHT = {
     "wc_hover":      "rgba(0,0,0,0.14)",
 }
 
-# ── Пиксельный дизайн: переопределяет значения базовых палитр
+
+# Цвета пиксельного дизайна (как в EasyHelper) перекрывают значения выше.
 DARK.update(dict(
     window_bg="#181326", panel_bg="#2a2142", panel_bg2="#1e182f", border_color="#4a3d6e",
     accent_purple="#a855f7", text_neutral="#e8e3f3", text_muted="#a29bb8",
@@ -53,3 +49,14 @@ LIGHT.update(dict(
     lang_bg="#ffffff", lang_fg="#241c3a", lang_hover="#ece4fa", lang_pop="#ffffff",
     pop_bg="#ffffff", pop_list="#f6f3fb", wc_bg="#ffffff", wc_hover="#ece4fa",
 ))
+
+
+# ── Градиент «оранжевый → фиолетовый». Края подобраны так, чтобы белый текст читался
+#    (контраст ≥ 4.5:1) на обоих концах; в тёмной и светлой теме значения одинаковы.
+_GRAD = dict(
+    grad_from="#c2410c", grad_to="#7e22ce",
+    grad_from_hover="#cf4510", grad_to_hover="#9333ea",
+    grad_text="#ffffff",
+)
+DARK.update(_GRAD)
+LIGHT.update(_GRAD)

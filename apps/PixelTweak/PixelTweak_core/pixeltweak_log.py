@@ -1,18 +1,17 @@
-"""
-Журнал ~/.local/state/pixeltweak.log: потокобезопасная запись с ротацией и отчёт по root-задачам.
-"""
+"""Журнал приложения."""
 import os
 import threading
 from datetime import datetime
 
-from pixeltweak_constants import LOG_PATH
+from pixeltweak_config import LOG_PATH
 from pixeltweak_utils import read_file
+
 
 _LOG_LOCK = threading.Lock()
 
 
+# Потокобезопасная запись; файл обрезается, когда превышает 512 КиБ.
 def log_write(text: str):
-    """Дописывает строку в журнал; при размере > 512 КБ оставляет только хвост."""
     with _LOG_LOCK:
         try:
             os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
@@ -26,8 +25,8 @@ def log_write(text: str):
             pass
 
 
+# Отчёт о root-задаче: статус и результат каждого шага.
 def log_job(title: str, res: dict):
-    """Записывает результат root-задачи: статус, ошибку и итог по каждому шагу."""
     lines = [f"── {title}: {res['status']}"]
     if res.get("error"):
         lines.append(f"   ошибка: {res['error']}")

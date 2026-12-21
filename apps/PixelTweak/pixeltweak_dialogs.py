@@ -1,27 +1,41 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Перевод всплывающих сообщений и диалогов.
+"""Переведённые диалоги и тосты.
 
-Подменяет функции ядра core.ask и core.toast обёртками, которые сначала
-переводят текст. Подмена выполняется при импорте модуля.
+При импорте подменяет core.ask и core.toast.
 """
+import re
+
 from pixeltweak_bootstrap import core
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
+from pixeltweak_i18n import tr
 
-from pixeltweak_i18n_engine import tr
 
+# ── Перевод всплывающих сообщений и диалогов (подмена функций ядра)
 _orig_ask = core.ask
 
 
+_CACHE_ROLLBACK_NOTE = ("Откат затрагивает только drop-in 99-pixeltweak.conf. "
+                        "Скрипт /usr/share/cacheclean/cacheclean.sh и чужие drop-in'ы не изменяются.")
+_CACHE_WORDS = re.compile(r"cache|кэш|кеш", re.I)
+
+
+def _is_cache_rollback(heading, body):
+    """Диалог отката страницы Cache, в тексте которого ещё нет пояснения про cacheclean.sh."""
+    return (heading.startswith("Откатить")
+            and bool(_CACHE_WORDS.search(heading + " " + body))
+            and "cacheclean.sh" not in body)
+
+
 def ask(parent, heading, body, options, on_choice, extra=None, cancel_label="Отмена"):
-    """Диалог ядра с переведёнными заголовком, текстом и кнопками."""
     opts = [(rid, tr(label), destructive) for rid, label, destructive in options]
-    _orig_ask(parent, tr(heading), tr(body), opts, on_choice, extra, tr(cancel_label))
+    body_t = tr(body)
+    if _is_cache_rollback(heading, body):
+        # Явно говорим, что откат не трогает пользовательский cacheclean.sh и чужие drop-in'ы.
+        body_t = (body_t + "\n\n" + tr(_CACHE_ROLLBACK_NOTE)).strip()
+    _orig_ask(parent, tr(heading), body_t, opts, on_choice, extra, tr(cancel_label))
 
 
 def toast(text: str, details: bool = False):
-    """Всплывающее уведомление с переводом; с details — кнопка «Подробности» (журнал)."""
     overlay = core._toast_overlay
     if overlay is None:
         return

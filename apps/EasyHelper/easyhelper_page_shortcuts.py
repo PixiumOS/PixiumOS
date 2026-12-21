@@ -1,11 +1,10 @@
-"""Страница «Горячие клавиши»: анализ системы в фоне, отрисовка секций и поиск."""
+"""Вкладка «Горячие клавиши»."""
 import threading
 
 from easyhelper_gi import GLib, Gtk
 from easyhelper_i18n import L
-from easyhelper_shortcuts_core import analyze_shortcuts, terminal_sections
-from easyhelper_shortcuts_utils import pretty_accel
-from easyhelper_ui_widgets import keycaps_box, make_section, page_scaffold
+from easyhelper_shortcuts import analyze_shortcuts, pretty_accel, terminal_sections
+from easyhelper_widgets import keycaps_box, make_section, page_scaffold
 
 
 class ShortcutsPage(Gtk.Box):
@@ -22,16 +21,15 @@ class ShortcutsPage(Gtk.Box):
         self.status.set_text(L("🔍 Анализирую настройки GNOME…", "🔍 Analyzing GNOME settings…",
                                "🔍 正在分析 GNOME 设置…"))
         threading.Thread(target=self._work, daemon=True).start()
-
+ 
     def _work(self):
-        """Фоновый поток: читает настройки системы, результат отдаёт в UI-поток."""
         try:
             res = analyze_shortcuts()
         except Exception as e:  # noqa
             res = (terminal_sections()[:1], {"schemas": 0, "count": 0, "gsettings": False})
             print("analyze error:", e)
         GLib.idle_add(self._render, *res)
-
+ 
     def _render(self, sections, stats):
         if stats["gsettings"] and stats["count"]:
             self.status.set_text(L(
@@ -77,9 +75,8 @@ class ShortcutsPage(Gtk.Box):
             except Exception as e:  # noqa
                 print("on_done error:", e)
         return False
-
+ 
     def on_search(self, entry):
-        """Фильтрует строки по тексту; пустые секции скрываются целиком."""
         q = entry.get_text().strip().lower()
         for box, rows in self.sections:
             any_vis = False

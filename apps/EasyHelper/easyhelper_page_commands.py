@@ -1,9 +1,8 @@
-"""Страница «Команды»: справочник по категориям с поиском и кнопкой «Выполнить»."""
-from easyhelper_commands_data import COMMANDS
+"""Вкладка «Команды»."""
+from easyhelper_commands import COMMANDS
 from easyhelper_gi import Gtk
-from easyhelper_i18n import L
-from easyhelper_translations import T, tr_cmd, tr_desc
-from easyhelper_ui_widgets import make_section, page_scaffold
+from easyhelper_i18n import L, T, tr_cmd, tr_desc
+from easyhelper_widgets import make_section, page_scaffold
 
 
 class CommandsPage(Gtk.Box):
@@ -44,9 +43,8 @@ class CommandsPage(Gtk.Box):
             self.content.append(box)
             self.sections.append((box, rows))
         self.search.connect("search-changed", self.on_search)
-
+ 
     def on_search(self, entry):
-        """Фильтрует команды по тексту; пустые категории скрываются целиком."""
         q = entry.get_text().strip().lower()
         for box, rows in self.sections:
             any_vis = False

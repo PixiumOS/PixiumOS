@@ -1,9 +1,9 @@
-"""Страница «Журнал»: список запущенных команд (время, где выполнена, команда)."""
+"""Вкладка «Журнал»."""
 import time
 
 from easyhelper_gi import Adw, Gtk
 from easyhelper_i18n import L
-from easyhelper_ui_widgets import make_card
+from easyhelper_widgets import make_card
 
 
 class JournalPage(Gtk.Box):
@@ -32,9 +32,8 @@ class JournalPage(Gtk.Box):
         self.append(scroll)
         for e in self.entries:
             self._add_row(*e)
-
+ 
     def _add_row(self, ts, kind, cmd):
-        """Добавляет строку в начало списка (новые записи сверху)."""
         self.empty.set_visible(False)
         self.lb.set_visible(True)
         where = (L("песочница", "sandbox", "沙盒") if kind == "sandbox"
@@ -46,15 +45,13 @@ class JournalPage(Gtk.Box):
         h.append(Gtk.Label(label=cmd, xalign=0, hexpand=True, wrap=True, selectable=True, css_classes=["cmd"]))
         row.set_child(h)
         self.lb.prepend(row)
-
+ 
     def add(self, kind, cmd):
-        """Записывает команду в журнал с текущим временем."""
         ts = time.strftime("%H:%M:%S")
         self.entries.append((ts, kind, cmd))
         self._add_row(ts, kind, cmd)
-
+ 
     def clear(self, *_):
-        """Очищает журнал и показывает заглушку «пока пусто»."""
         self.entries.clear()
         while (r := self.lb.get_first_child()):
             self.lb.remove(r)

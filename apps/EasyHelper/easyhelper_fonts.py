@@ -1,4 +1,4 @@
-"""Регистрация локальных шрифтов через fontconfig."""
+"""Подключение локальных шрифтов (выполняется при импорте)."""
 from pathlib import Path
 
 from easyhelper_config import APP_DIR
@@ -21,3 +21,6 @@ def register_local_fonts():
                     fc.FcConfigAppFontAddFile(None, str(p).encode())
     except Exception as e:  # noqa
         print("font register error:", e)
+ 
+ 
+register_local_fonts()

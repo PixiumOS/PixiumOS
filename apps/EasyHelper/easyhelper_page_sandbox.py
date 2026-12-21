@@ -1,4 +1,4 @@
-"""Страница «Песочница»: терминал VTE с изолированной средой (podman/docker/bubblewrap)."""
+"""Вкладка «Песочница»."""
 import os
 import signal
 import subprocess
@@ -7,15 +7,15 @@ import threading
 from easyhelper_config import CONTAINER
 from easyhelper_gi import GLib, Gtk, Vte
 from easyhelper_i18n import L
-from easyhelper_sandbox_config import BOOT_SCRIPT
-from easyhelper_sandbox_core import apply_env_messages, bwrap_argv, detect_engine, prepare_files
-from easyhelper_vte_helpers import spawn, style_terminal, term_feed_child, term_feed_text
+from easyhelper_sandbox import apply_env_messages, bwrap_argv, detect_engine, prepare_files
+from easyhelper_sandbox_scripts import BOOT_SCRIPT
+from easyhelper_vte import spawn, style_terminal, term_feed_child, term_feed_text
 
 
 class SandboxPage(Gtk.Box):
     """Страница НЕ закрашена: сквозь терминал виден рабочий стол.
     Полоса статуса сверху и подсказка снизу закрашены непрозрачно."""
-
+ 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.engine = None
@@ -25,7 +25,7 @@ class SandboxPage(Gtk.Box):
         self.suppress_exit = False
         self.pending = []
         self.pid = None
-
+ 
         bar = Gtk.Box(spacing=8, css_classes=["opaque-bg", "pad-bar"])
         self.status = Gtk.Label(xalign=0, hexpand=True, wrap=True, css_classes=["dim"],
                                 label=L("Песочница запустится при открытии вкладки.",
@@ -36,7 +36,7 @@ class SandboxPage(Gtk.Box):
         bar.append(self.status)
         bar.append(restart)
         self.append(bar)
-
+ 
         self.term = Vte.Terminal()
         style_terminal(self.term)
         self.term.connect("window-title-changed", self.on_title)
@@ -44,7 +44,7 @@ class SandboxPage(Gtk.Box):
         frame = Gtk.ScrolledWindow(vexpand=True, css_classes=["terminal-frame"])
         frame.set_child(self.term)
         self.append(frame)
-
+ 
         self.append(Gtk.Label(
             xalign=0, wrap=True, css_classes=["dim", "opaque-bg", "pad-bar"],
             label=L("Копировать/вставить: Ctrl+Shift+C / Ctrl+Shift+V. Это изолированная среда — "
@@ -53,19 +53,17 @@ class SandboxPage(Gtk.Box):
                     "system services (systemctl, ufw) and real disks do not work here.",
                     "复制/粘贴：Ctrl+Shift+C / Ctrl+Shift+V。这是隔离环境——"
                     "系统服务（systemctl、ufw）和真实磁盘在这里无法使用。")))
-
+ 
     # --- запуск
     def start(self):
-        """Запускает подготовку песочницы (один раз за сессию)."""
         if self.started:
             return
         self.started = True
         self.ready = False
         self.status.set_text(L("⏳ Подготавливаю песочницу…", "⏳ Preparing the sandbox…", "⏳ 正在准备沙盒…"))
         threading.Thread(target=self._detect, daemon=True).start()
-
+ 
     def _detect(self):
-        """Фоновый поток: готовит файлы и определяет движок."""
         try:
             ctx, image = prepare_files()
             eng = detect_engine()
@@ -73,9 +71,8 @@ class SandboxPage(Gtk.Box):
             ctx, image, eng = None, None, None
             print(e)
         GLib.idle_add(self._spawn, eng, ctx, image)
-
+ 
     def _spawn(self, eng, ctx, image):
-        """UI-поток: запускает терминальный процесс выбранным движком."""
         self.engine = eng
         apply_env_messages()
         if eng is None:
@@ -117,9 +114,8 @@ class SandboxPage(Gtk.Box):
         self.alive = True
         spawn(self.term, argv, on_pid=lambda p: setattr(self, "pid", p))
         return False
-
+ 
     def restart(self):
-        """Завершает текущую сессию и запускает новую."""
         if self.alive and self.pid:
             self.suppress_exit = True
             try:
@@ -130,16 +126,14 @@ class SandboxPage(Gtk.Box):
         self.started = False
         self.pending.clear()
         self.start()
-
+ 
     def shutdown(self):
-        """Удаляет контейнер при закрытии окна (для podman/docker)."""
         if self.engine in ("podman", "docker"):
             subprocess.Popen([self.engine, "rm", "-f", CONTAINER], stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
-
+ 
     # --- события
     def on_title(self, term):
-        """Заголовок «sandbox…» = приглашение готово; отправляем накопленные команды."""
         title = term.get_window_title() or ""
         if title.startswith("sandbox") and not self.ready:
             self.ready = True
@@ -147,9 +141,8 @@ class SandboxPage(Gtk.Box):
             data, self.pending = self.pending, []
             for d in data:
                 GLib.timeout_add(300, lambda d=d: (term_feed_child(self.term, d), False)[1])
-
+ 
     def on_exit(self, *_):
-        """Процесс завершился: показываем подсказку про новую сессию."""
         self.alive = False
         if self.suppress_exit:
             self.suppress_exit = False
@@ -159,9 +152,8 @@ class SandboxPage(Gtk.Box):
         term_feed_text(self.term, L("\n[Сессия завершена — нажмите «↻ Новая сессия»]\n",
                                     "\n[Session ended — press “↻ New session”]\n",
                                     "\n[会话已结束——请点击“↻ 新会话”]\n"))
-
+ 
     def send(self, cmd):
-        """Отправляет команду в песочницу (если приглашение ещё не готово — ставит в очередь)."""
         self.start()
         data = (cmd + "\n").encode()
         if self.ready:
