@@ -1,5 +1,5 @@
-"""Пиксельная графика окна: логотип, иконки уровней, бегущая полоса и индикатор. Рисует в RGBA-буфер."""
-
+#~ pixium_defender_graphics.py: пиксельный шрифт, значки, полосы
+# ══════════════════════════ ОКНА (системный GTK3 напрямую, ctypes) ══════════════════════════
 FONT5 = {  # собственный пиксельный шрифт 5×7 для логотипа
     "P": "11110 10001 10001 11110 10000 10000 10000", "I": "11111 00100 00100 00100 00100 00100 11111",
     "X": "10001 10001 01010 00100 01010 10001 10001", "U": "10001 10001 10001 10001 10001 10001 01110",
@@ -23,17 +23,14 @@ ICONS = {  # # — цвет уровня, o — тёмный, + — блик
         "..############..", "..#####oo#####..", "..#####oo#####..", "...##########...", "....########....", "................"],
 }
 LEVEL_COLOR = {4: "#ef4444", 3: "#f97316", 2: "#facc15", 1: "#a855f7"}
-GRADIENT = [(0xa8, 0x55, 0xf7), (0xba, 0x5c, 0xc0), (0xd0, 0x64, 0x86), (0xe4, 0x6b, 0x50), (0xf9, 0x73, 0x16)]
+GRADIENT = [(0xf9, 0x73, 0x16), (0xe4, 0x6b, 0x50), (0xd0, 0x64, 0x86), (0xba, 0x5c, 0xc0), (0xa8, 0x55, 0xf7)]
 
 
 def rgb(h):
-    """'#rrggbb' → (r, g, b)."""
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
 class Canvas:
-    """Простой RGBA-холст: только заливка прямоугольников."""
-
     def __init__(self, w, h):
         self.w, self.h = w, h
         self.px = bytearray(w * h * 4)
@@ -47,7 +44,6 @@ class Canvas:
 
 
 def logo_canvas(text, s):
-    """Надпись шрифтом FONT5 с пиксельной тенью и градиентом; s — размер пикселя."""
     glyphs = [FONT5[ch].split() for ch in text]
     cols = sum(len(g[0]) + 1 for g in glyphs) - 1
     c = Canvas(cols * s + s, 7 * s + s)
@@ -57,7 +53,7 @@ def logo_canvas(text, s):
         x += len(g[0]) + 1
     for i, j in cells:  # жёсткая пиксельная тень, как в EasyHelper
         c.rect(i * s + s // 2 + 1, j * s + s // 2 + 1, s, s, (0x0d, 0x09, 0x16))
-    for i, j in cells:  # градиент фиолетовый → оранжевый, как в cacheclean
+    for i, j in cells:  # градиент оранжевый → фиолетовый, как в EasyHelper
         t = i / max(1, cols - 1) * (len(GRADIENT) - 1)
         k = min(int(t), len(GRADIENT) - 2)
         col = tuple(round(a + (b - a) * (t - k)) for a, b in zip(GRADIENT[k], GRADIENT[k + 1]))
@@ -65,33 +61,39 @@ def logo_canvas(text, s):
     return c
 
 
+def grad(t):
+    """Цвет градиента оранжевый -> фиолетовый, t от 0 до 1."""
+    t = max(0.0, min(1.0, t)) * (len(GRADIENT) - 1)
+    k = min(int(t), len(GRADIENT) - 2)
+    return tuple(round(a + (b - a) * (t - k)) for a, b in zip(GRADIENT[k], GRADIENT[k + 1]))
+
+
 def icon_canvas(level, s=6):
-    """Иконка 16×16 для уровня угрозы, увеличенная в s раз."""
     c = Canvas(16 * s, 16 * s)
-    base = rgb(LEVEL_COLOR[level])
-    cmap = {"#": base, "o": (0x18, 0x13, 0x26), "+": tuple(min(255, v + 90) for v in base)}
     for j, row in enumerate(ICONS[level]):
         for i, ch in enumerate(row):
+            base = grad((i + j) / 30)
+            cmap = {"#": base, "o": (0x18, 0x13, 0x26), "+": tuple(min(255, v + 90) for v in base)}
             if ch in cmap:
                 c.rect(i * s, j * s, s, s, cmap[ch])
     return c
 
 
 def stripe_canvas(level, phase, w=480, h=12):
-    """Кадр «бегущей» диагональной полосы; phase — сдвиг анимации 0..5."""
     c = Canvas(w, h)
-    col = rgb(LEVEL_COLOR[level])
     for y in range(0, h, 4):
         for x in range(0, w, 4):
             on = ((x + y) // 4 + phase) % 6 < 3
-            c.rect(x, y, 4, 4, col if on else (0x2a, 0x21, 0x42))
+            c.rect(x, y, 4, 4, grad(x / (w - 4)) if on else (0x2a, 0x21, 0x42))
     return c
 
 
 def meter_canvas(level, w=240, h=14):
-    """Индикатор уровня: 4 сегмента, закрашено level штук."""
     c = Canvas(w, h)
     for i in range(4):
-        x = i * (w // 4)
-        c.rect(x, 0, w // 4 - 6, h, rgb(LEVEL_COLOR[level]) if i < level else (0x3a, 0x30, 0x58))
+        x0 = i * (w // 4)
+        for x in range(x0, x0 + w // 4 - 6):
+            c.rect(x, 0, 1, h, grad(x / (w - 7)) if i < level else (0x3a, 0x30, 0x58))
     return c
+
+

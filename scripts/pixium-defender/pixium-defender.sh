@@ -1827,7 +1827,7 @@ ICONS = {  # # — цвет уровня, o — тёмный, + — блик
         "..############..", "..#####oo#####..", "..#####oo#####..", "...##########...", "....########....", "................"],
 }
 LEVEL_COLOR = {4: "#ef4444", 3: "#f97316", 2: "#facc15", 1: "#a855f7"}
-GRADIENT = [(0xa8, 0x55, 0xf7), (0xba, 0x5c, 0xc0), (0xd0, 0x64, 0x86), (0xe4, 0x6b, 0x50), (0xf9, 0x73, 0x16)]
+GRADIENT = [(0xf9, 0x73, 0x16), (0xe4, 0x6b, 0x50), (0xd0, 0x64, 0x86), (0xba, 0x5c, 0xc0), (0xa8, 0x55, 0xf7)]
 
 
 def rgb(h):
@@ -1857,7 +1857,7 @@ def logo_canvas(text, s):
         x += len(g[0]) + 1
     for i, j in cells:  # жёсткая пиксельная тень, как в EasyHelper
         c.rect(i * s + s // 2 + 1, j * s + s // 2 + 1, s, s, (0x0d, 0x09, 0x16))
-    for i, j in cells:  # градиент фиолетовый → оранжевый, как в cacheclean
+    for i, j in cells:  # градиент оранжевый → фиолетовый, как в EasyHelper
         t = i / max(1, cols - 1) * (len(GRADIENT) - 1)
         k = min(int(t), len(GRADIENT) - 2)
         col = tuple(round(a + (b - a) * (t - k)) for a, b in zip(GRADIENT[k], GRADIENT[k + 1]))
@@ -1865,12 +1865,19 @@ def logo_canvas(text, s):
     return c
 
 
+def grad(t):
+    """Цвет градиента оранжевый -> фиолетовый, t от 0 до 1."""
+    t = max(0.0, min(1.0, t)) * (len(GRADIENT) - 1)
+    k = min(int(t), len(GRADIENT) - 2)
+    return tuple(round(a + (b - a) * (t - k)) for a, b in zip(GRADIENT[k], GRADIENT[k + 1]))
+
+
 def icon_canvas(level, s=6):
     c = Canvas(16 * s, 16 * s)
-    base = rgb(LEVEL_COLOR[level])
-    cmap = {"#": base, "o": (0x18, 0x13, 0x26), "+": tuple(min(255, v + 90) for v in base)}
     for j, row in enumerate(ICONS[level]):
         for i, ch in enumerate(row):
+            base = grad((i + j) / 30)
+            cmap = {"#": base, "o": (0x18, 0x13, 0x26), "+": tuple(min(255, v + 90) for v in base)}
             if ch in cmap:
                 c.rect(i * s, j * s, s, s, cmap[ch])
     return c
@@ -1878,19 +1885,19 @@ def icon_canvas(level, s=6):
 
 def stripe_canvas(level, phase, w=480, h=12):
     c = Canvas(w, h)
-    col = rgb(LEVEL_COLOR[level])
     for y in range(0, h, 4):
         for x in range(0, w, 4):
             on = ((x + y) // 4 + phase) % 6 < 3
-            c.rect(x, y, 4, 4, col if on else (0x2a, 0x21, 0x42))
+            c.rect(x, y, 4, 4, grad(x / (w - 4)) if on else (0x2a, 0x21, 0x42))
     return c
 
 
 def meter_canvas(level, w=240, h=14):
     c = Canvas(w, h)
     for i in range(4):
-        x = i * (w // 4)
-        c.rect(x, 0, w // 4 - 6, h, rgb(LEVEL_COLOR[level]) if i < level else (0x3a, 0x30, 0x58))
+        x0 = i * (w // 4)
+        for x in range(x0, x0 + w // 4 - 6):
+            c.rect(x, 0, 1, h, grad(x / (w - 7)) if i < level else (0x3a, 0x30, 0x58))
     return c
 
 
@@ -1924,6 +1931,23 @@ popover list, popover row, popover scrolledwindow, popover viewport { background
 popover row:hover { background-color:#555555; }
 popover entry { background-color:#2b2b2b; color:#ececec; border:2px solid #6e6e6e; border-radius:0; box-shadow:none; }
 popover entry:focus { border-color:#bdbdbd; }
+window { background-image:linear-gradient(to bottom right, alpha(#c2410c,0.22), alpha(#7e22ce,0.22)); }
+.card { border-image:linear-gradient(to bottom, #f97316, #a855f7) 1; }
+.cmdbox { border-image:linear-gradient(to right, #f97316, #a855f7) 1; }
+button { border-image:linear-gradient(to right, #f97316, #a855f7) 1; }
+button:hover { background-image:linear-gradient(to right, alpha(#c2410c,0.45), alpha(#7e22ce,0.45)); }
+button.danger, button.accent { background-image:linear-gradient(to right, #c2410c, #7e22ce); border-image:none; }
+button.danger { border-color:#fdba74; }
+button.accent { border-color:#6b21a8; }
+button.danger:hover, button.accent:hover { background-image:linear-gradient(to right, #cf4510, #9333ea); }
+button:focus { border-image:none; border-color:#ffffff; }
+popover, popover.background { background-color:#181326; border-color:#7e22ce;
+    background-image:linear-gradient(to bottom right, alpha(#c2410c,0.25), alpha(#7e22ce,0.25)); }
+popover row:hover { background-image:linear-gradient(to right, #c2410c, #7e22ce); }
+popover entry { background-color:#2a2142; border-color:#4a3d6e; }
+popover entry:focus { border-color:#f97316; }
+popover scrollbar slider { background-image:linear-gradient(to bottom, #c2410c, #7e22ce); }
+tooltip, tooltip.background { background-color:#2a2142; border:2px solid #7e22ce; }
 """
 
 

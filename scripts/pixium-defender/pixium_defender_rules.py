@@ -1,12 +1,10 @@
-"""Сигнатуры и эвристические правила: шаблоны опасного кода, типы файлов и профили сканирования."""
-import re
-
+#~ pixium_defender_rules.py: сигнатуры и лимиты проверки
+# ══════════════════════════ ДВИЖОК ══════════════════════════
 # Тестовая строка собирается из частей, чтобы антивирусы не ругались на сам этот файл.
 EICAR = (r"X5O!P%@AP[4\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*").encode()
 
 
 def rx(p):
-    """Байтовый регэксп без учёта регистра, многострочный."""
     return re.compile(p.encode(), re.I | re.M)
 
 
@@ -44,8 +42,6 @@ SCRIPT_RULES = [
                         rx(r"(IEX|Invoke-Expression)[^\n]{0,120}(DownloadString|Invoke-WebRequest|\biwr\b)"),
                         rx(r"vssadmin(\.exe)?\s+delete\s+shadows")]),
 ]
-
-# Составные признаки: срабатывают только в сочетании (см. match_script)
 SECRETS = rx(r"(\.ssh/id_(rsa|ed25519|ecdsa)\b|Login Data\b|logins\.json|key4\.db|wallet\.dat|\.gnupg/private|/etc/shadow)")
 SENDS = rx(r"(\bcurl\b[^\n]{0,200}\s(-F|-T|-d|--data\S*|--upload-file|--form)\b|requests\.post\s*\(|\bwget\b[^\n]{0,120}--post-(file|data)|discord(app)?\.com/api/webhooks|api\.telegram\.org/bot|/dev/tcp/)")
 ENCRYPTS = rx(r"(openssl\s+enc\b|gpg\s+[^\n]{0,80}(-c\b|--symmetric))")
@@ -53,7 +49,6 @@ MASSLOOP = rx(r"(\bfor\b[^\n]{0,120}\bin\b|\bfind\b[^\n]{0,200}(-exec|\|\s*while
 REMOVES = rx(r"(\brm\s+(-f\s+)?[\"']?\$|\bshred\b|-delete\b)")
 KEYGRAB = rx(r"(pynput\.keyboard|xinput\s+(--)?test\b|/dev/input/event\d)")
 
-# Типы и имена файлов
 SCRIPT_EXT = {".sh", ".bash", ".zsh", ".fish", ".run", ".py", ".pyw", ".pl", ".rb", ".php", ".phtml", ".js", ".mjs",
               ".vbs", ".ps1", ".bat", ".cmd", ".hta", ".desktop", ".service", ".timer", ".lua", ".command"}
 RC_NAMES = {".bashrc", ".profile", ".bash_profile", ".bash_login", ".bash_logout", ".zshrc", ".zprofile", ".xprofile",
@@ -65,6 +60,7 @@ EXEC_EXT = re.compile(r"\.(exe|scr|com|bat|cmd|vbs|js|ps1|hta|jar|sh|run|desktop
 B64 = re.compile(rb"[A-Za-z0-9+/]{40,}={0,2}")
 TEMP_DIRS = ("/tmp/", "/var/tmp/", "/dev/shm/")
 
-# Профили сканирования: лимит чтения файла, глубина архивов, число и объём вложений
 QUICK = dict(limit=4 << 20, depth=2, entries=500, total=48 << 20)
 FULL = dict(limit=48 << 20, depth=4, entries=8000, total=512 << 20)
+
+

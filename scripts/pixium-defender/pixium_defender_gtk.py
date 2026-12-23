@@ -1,14 +1,6 @@
-"""Минимальная обёртка над системным GTK3 через ctypes (без PyGObject): виджеты, сигналы, таймеры, картинки."""
-import ctypes
-
-from pixium_defender_config import NAME
-from pixium_defender_utils import clean
-
-
+#~ pixium_defender_gtk.py: обёртка над GTK3 через ctypes
+#~ Минимальная привязка к системному GTK3.
 class Gtk:
-    """Загружает libgtk-3 и соседние библиотеки, описывает сигнатуры нужных функций и даёт удобные хелперы.
-    Все ctypes-колбэки и буферы хранятся в self.keep, чтобы их не собрал сборщик мусора."""
-
     def __init__(self):
         P, I, S, B = ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_int
         self.g = ctypes.CDLL("libgtk-3.so.0")
@@ -22,7 +14,6 @@ class Gtk:
             f.restype, f.argtypes = res, list(args)
 
         g = self.g
-        # функции без возвращаемого значения
         for name, args in dict(
                 gtk_window_set_title=(P, S), gtk_window_set_resizable=(P, B), gtk_window_set_keep_above=(P, B),
                 gtk_window_set_position=(P, I), gtk_window_set_urgency_hint=(P, B), gtk_window_present=(P,),
@@ -44,7 +35,6 @@ class Gtk:
                 gtk_widget_set_margin_start=(P, I), gtk_widget_set_margin_end=(P, I), gtk_widget_set_hexpand=(P, B),
                 gtk_widget_set_default_direction=(I,)).items():
             sig(g, name, None, *args)
-        # функции с возвращаемым значением
         sig(g, "gtk_init_check", B, P, P)
         sig(g, "gtk_window_new", P, I)
         sig(g, "gtk_box_new", P, I, I)
@@ -75,9 +65,7 @@ class Gtk:
         if not g.gtk_init_check(None, None):
             raise RuntimeError("no display")
 
-    # ── сигналы и таймеры ──
     def connect(self, widget, signal_name, fn):
-        """Сигнал с возвратом gboolean (например, delete-event): fn()."""
         def tramp(*_):
             fn()
             return 0
@@ -104,20 +92,16 @@ class Gtk:
         self.gobj.g_signal_connect_data(listbox, b"row-activated", ctypes.cast(cb, ctypes.c_void_p), None, None, 0)
 
     def idle(self, fn):
-        """Однократный вызов fn() в главном цикле, когда он свободен."""
         cb = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)(lambda *_: (fn(), 0)[1])
         self.keep.append(cb)
         self.glib.g_idle_add(ctypes.cast(cb, ctypes.c_void_p), None)
 
     def every(self, ms, fn):
-        """Периодический вызов fn() каждые ms миллисекунд."""
         cb = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)(lambda *_: (fn(), 1)[1])
         self.keep.append(cb)
         self.glib.g_timeout_add(ms, ctypes.cast(cb, ctypes.c_void_p), None)
 
-    # ── картинки ──
     def pixbuf(self, c):
-        """Canvas → GdkPixbuf (буфер пикселей удерживается в self.keep)."""
         raw = (ctypes.c_ubyte * len(c.px)).from_buffer_copy(c.px)
         self.keep.append(raw)
         return self.pb.gdk_pixbuf_new_from_data(raw, 0, 1, 8, c.w, c.h, c.w * 4, None, None)
@@ -127,12 +111,10 @@ class Gtk:
         self.g.gtk_image_set_from_pixbuf(w, self.pixbuf(canvas))
         return w
 
-    # ── виджеты ──
     def css_class(self, w, name):
         self.g.gtk_style_context_add_class(self.g.gtk_widget_get_style_context(w), name.encode())
 
     def label(self, text="", cls=None, center=False, select=False):
-        """Метка с переносом строк; текст очищается от опасных символов."""
         w = self.g.gtk_label_new(clean(text).encode() if text else b"")
         self.g.gtk_label_set_line_wrap(w, 1)
         self.g.gtk_label_set_line_wrap_mode(w, 2)
@@ -160,3 +142,5 @@ class Gtk:
     def pack(self, box, *widgets, expand=False):
         for w in widgets:
             self.g.gtk_box_pack_start(box, w, expand, 1, 0)
+
+

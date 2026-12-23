@@ -1,12 +1,5 @@
-"""Установка и удаление: копирование в /usr/share, команда в /usr/bin, пользовательская служба systemd, автозапуск."""
-import os
-import pwd
-import shutil
-import subprocess
-
-from pixium_defender_config import (INSTALL_DIR, INSTALLED, BIN_LINK, UNIT_FILE, AUTOSTART,
-                                    LAUNCHER, APP_DIR, APP_MODULES)
-
+#~ pixium_defender_install.py: systemd, установка, удаление
+# ══════════════════════════ УСТАНОВКА И КОМАНДЫ ══════════════════════════
 UNIT = """[Unit]
 Description=Pixium Defender background protection
 ConditionUser=!@system
@@ -37,7 +30,6 @@ X-GNOME-Autostart-enabled=true
 
 
 def user_systemctl(user, *args):
-    """systemctl --user от имени пользователя user (через runuser, если мы root)."""
     uid = pwd.getpwnam(user).pw_uid
     run = "/run/user/%d" % uid
     cmd = ["systemctl", "--user", *args]
@@ -51,10 +43,9 @@ def user_systemctl(user, *args):
 
 
 def need_root(cmd):
-    """Перезапускает себя через sudo, если нет прав root."""
     if os.geteuid() != 0:
         print("Пароль нужен только сейчас: запись в /usr/share.")
-        os.execvp("sudo", ["sudo", "/usr/bin/env", "bash", LAUNCHER, cmd])
+        os.execvp("sudo", ["sudo", "/usr/bin/env", "bash", SELF, cmd])
 
 
 def write_file(path, text, mode=0o644):
@@ -64,22 +55,16 @@ def write_file(path, text, mode=0o644):
     os.chmod(path, mode)
 
 
-def app_files():
-    """Пары (откуда, куда) для установки: сначала модули, запускающий скрипт последним."""
-    pairs = [(os.path.join(APP_DIR, m), os.path.join(INSTALL_DIR, m)) for m in APP_MODULES]
-    return pairs + [(LAUNCHER, INSTALLED)]
-
-
+#~ Копирует собранный файл в /usr/share и включает автозапуск.
 def install():
     need_root("install")
     os.umask(0o022)
     os.makedirs(INSTALL_DIR, mode=0o755, exist_ok=True)
     os.chmod(INSTALL_DIR, 0o755)
-    for src, dst in app_files():
-        if os.path.realpath(src) != dst:
-            shutil.copyfile(src, dst + ".new")
-            os.chmod(dst + ".new", 0o755 if dst == INSTALLED else 0o644)
-            os.replace(dst + ".new", dst)
+    if os.path.realpath(SELF) != INSTALLED:
+        shutil.copyfile(SELF, INSTALLED + ".new")
+        os.chmod(INSTALLED + ".new", 0o755)
+        os.replace(INSTALLED + ".new", INSTALLED)
     if os.path.lexists(BIN_LINK):
         os.unlink(BIN_LINK)
     os.symlink(INSTALLED, BIN_LINK)
@@ -89,7 +74,6 @@ def install():
     print("✓ Файл: " + INSTALLED)
     print("✓ Команда: pixium-defender")
     print(("✓ Автозапуск для всех пользователей включён" if ok else "✗ Не удалось включить автозапуск (systemd)"))
-    # запускаем защиту сразу для пользователя, вызвавшего sudo
     user = os.environ.get("SUDO_USER")
     if user and user != "root":
         user_systemctl(user, "daemon-reload")
@@ -107,7 +91,7 @@ def uninstall():
     if user and user != "root":
         user_systemctl(user, "stop", "pixium-defender.service")
     subprocess.run(["systemctl", "--global", "disable", "pixium-defender.service"])
-    for p in (UNIT_FILE, AUTOSTART, BIN_LINK) + tuple(dst for _src, dst in app_files()):
+    for p in (UNIT_FILE, AUTOSTART, BIN_LINK, INSTALLED):
         if os.path.lexists(p):
             os.unlink(p)
     try:
@@ -118,3 +102,5 @@ def uninstall():
         user_systemctl(user, "daemon-reload")
     print("Pixium Defender удалён. Карантин и настройки в домашней папке сохранены.")
     return 0
+
+

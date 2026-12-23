@@ -1,26 +1,4 @@
-"""Точка входа: разбор аргументов командной строки и вызов нужной подсистемы."""
-import fcntl
-import json
-import os
-import subprocess
-import sys
-
-# >>> bootstrap
-# Запуск идёт с python3 -I (папка скрипта не попадает в sys.path) — добавляем её явно.
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-# <<< bootstrap
-
-from pixium_defender_config import VERSION, HOME, USER, STATE_DIR, PENDING, LOG, ALLOW
-from pixium_defender_utils import load_json, save_json, clean
-from pixium_defender_i18n import LANG_INDEX, L, tx, set_lang, save_lang
-from pixium_defender_rules import EICAR
-from pixium_defender_alert import show_alert
-from pixium_defender_daemon import Daemon
-from pixium_defender_manual import manual_scan
-from pixium_defender_install import install, uninstall, user_systemctl
-from pixium_defender_quarantine import quarantine
-from pixium_defender_fs import user_dirs
-
+#~ pixium_defender_main.py: справка, разбор команд, точка входа
 HELP = """▓▒░ PIXIUM DEFENDER %s ░▒▓
 
   pixium-defender quick scan      quick check of risky places and processes
@@ -41,15 +19,14 @@ HELP = """▓▒░ PIXIUM DEFENDER %s ░▒▓
 """ % VERSION
 
 
+#~ Разбирает команду и запускает нужный режим.
 def main(argv):
-    """Диспетчер команд. Возвращает код выхода процесса."""
+    global CUR
     gui = "--no-gui" not in argv
     argv = [a for a in argv if a != "--no-gui"]
     cmd = argv[0] if argv else "help"
     rest = argv[1:]
     pair = sorted(argv[:2])
-
-    # ── сканирование ──
     if pair == ["quick", "scan"] or argv == ["quick"]:
         return manual_scan(False, gui=gui)
     if pair == ["full", "scan"] or argv == ["full"]:
@@ -60,8 +37,6 @@ def main(argv):
             print(tx("e_gone"), clean(missing[0]))
             return 1
         return manual_scan(False, roots=rest, gui=gui)
-
-    # ── фоновая защита и окна ──
     if cmd == "daemon":
         if os.getuid() == 0:
             print("daemon: не запускайте от root")
@@ -83,8 +58,6 @@ def main(argv):
         subprocess.run(["systemctl", "--user", "import-environment", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"],
                        stderr=subprocess.DEVNULL)
         return subprocess.run(["systemctl", "--user", "start", "pixium-defender.service"]).returncode
-
-    # ── установка и управление службой ──
     if cmd == "install":
         return install()
     if cmd == "uninstall":
@@ -94,7 +67,6 @@ def main(argv):
         print("✓" if ok else "✗ systemctl --user %s pixium-defender" % cmd)
         return 0 if ok else 1
     if cmd == "status":
-        # служба держит эксклюзивную блокировку daemon.lock
         on = False
         try:
             with open(os.path.join(STATE_DIR, "daemon.lock"), "a") as lk:
@@ -116,8 +88,6 @@ def main(argv):
         except OSError:
             print("—")
         return 0
-
-    # ── служебные команды ──
     if cmd == "test":
         dirs = user_dirs()
         d = dirs[0] if dirs else HOME
@@ -139,16 +109,15 @@ def main(argv):
         print("✓")
         return 0
     if cmd == "lang" and rest and rest[0] in LANG_INDEX:
-        set_lang(rest[0])
-        save_lang(rest[0])
-        print("✓ " + LANG_INDEX[rest[0]][1])
+        CUR = rest[0]
+        save_lang(CUR)
+        print("✓ " + LANG_INDEX[CUR][1])
         return 0
     print(HELP)
     return 0 if cmd in ("help", "-h", "--help") else 1
 
 
-if __name__ == "__main__":
-    try:
-        sys.exit(main(sys.argv[1:]))
-    except KeyboardInterrupt:
-        sys.exit(130)
+try:
+    sys.exit(main(sys.argv[1:]))
+except KeyboardInterrupt:
+    sys.exit(130)

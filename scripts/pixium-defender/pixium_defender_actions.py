@@ -1,16 +1,6 @@
-"""Действия над находками — только по кнопке пользователя: удалить, в карантин, разрешить, остановить процесс."""
-import os
-import shutil
-import signal
-import stat
-import time
-
-from pixium_defender_config import ALLOW, QUAR_DIR
-from pixium_defender_utils import load_json, save_json, log, sha256_file
-
-
+#~ pixium_defender_actions.py: удаление, карантин, остановка процесса
+# ══════════════════════════ ДЕЙСТВИЯ (только по кнопке) ══════════════════════════
 def still_same(f):
-    """Проверяет, что файл не исчез и не изменился с момента сканирования. None — всё в порядке."""
     if not os.path.lexists(f["path"]):
         return "e_gone"
     try:
@@ -21,8 +11,9 @@ def still_same(f):
         return "e_changed"
 
 
+#~ Выполняет действие, выбранное пользователем.
 def act(f, what):
-    """Выполняет действие what ∈ {allow, kill, delete, quarantine}. Возвращает (успех, ключ_сообщения, подробности)."""
+    """Возвращает (успех, ключ_сообщения, подробности)."""
     try:
         if what == "allow":
             a = load_json(ALLOW, {})
@@ -30,7 +21,6 @@ def act(f, what):
             save_json(ALLOW, a)
             return True, "done_allow", ""
         if what == "kill":
-            # PID мог быть переиспользован — сверяем время запуска процесса
             with open("/proc/%d/stat" % f["pid"]) as s:
                 if s.read().rsplit(")", 1)[1].split()[19] != f["started"]:
                     return False, "e_changed", ""
@@ -65,3 +55,5 @@ def act(f, what):
     except OSError as e:
         return False, "e_other", str(e)
     return False, "e_other", what
+
+

@@ -1,34 +1,63 @@
-"""Фоновая защита: слежение за файлами через inotify, очередь проверок, периодический контроль процессов и окна тревог."""
-import ctypes
-import fcntl
-import os
-import select
-import stat
-import struct
-import time
-from collections import OrderedDict
-
-from pixium_defender_config import HOME, STATE_DIR, PENDING, HEARTBEAT, ALLOW
-from pixium_defender_utils import load_json, save_json, log
-from pixium_defender_i18n import L, set_lang, default_lang
-from pixium_defender_rules import RC_NAMES, QUICK
-from pixium_defender_scanner import scan_file, check_processes, path_allowed
-from pixium_defender_notify import gui_env, has_display, alert_process, notify
-from pixium_defender_fs import SKIP_NAMES, SKIP_PATHS, hot_dirs, removable_roots, walk
-
-# Незавершённые загрузки браузеров не проверяем
+#~ pixium_defender_daemon.py: фоновая защита на inotify
+# ══════════════════════════ ФОНОВАЯ ЗАЩИТА ══════════════════════════
+SKIP_NAMES = {".cache", "node_modules", ".git", "__pycache__", "Cache", "CacheStorage", "Code Cache", "GPUCache",
+              "cache2", ".npm", ".cargo", ".rustup", ".gradle", ".m2", "site-packages", ".venv", "venv", "shadercache",
+              ".mozilla", "google-chrome", "chromium", "BraveSoftware", "steamapps", ".thumbnails"}
+SKIP_PATHS = {DATA_DIR, STATE_DIR, CONF_DIR}
 PARTIAL = (".part", ".crdownload", ".partial", ".opdownload")
-
-# Флаги inotify (linux/inotify.h)
 IN_ATTRIB, IN_CLOSE_WRITE, IN_MOVED_TO, IN_CREATE = 0x4, 0x8, 0x80, 0x100
 IN_Q_OVERFLOW, IN_IGNORED, IN_ISDIR = 0x4000, 0x8000, 0x40000000
 IN_ONLYDIR, IN_DONT_FOLLOW = 0x01000000, 0x02000000
 
 
+def user_dirs():
+    names = ["Downloads", "Desktop", "Загрузки", "Завантаження", "Рабочий стол", "Стільниця"]
+    found = []
+    try:
+        with open(os.path.join(HOME, ".config/user-dirs.dirs"), encoding="utf-8") as f:
+            for m in re.finditer(r'XDG_(DOWNLOAD|DESKTOP)_DIR="\$HOME/([^"]+)"', f.read()):
+                found.append(os.path.join(HOME, m.group(2)))
+    except OSError:
+        pass
+    found += [os.path.join(HOME, n) for n in names]
+    return [d for d in OrderedDict.fromkeys(found) if os.path.isdir(d)]
+
+
+def hot_dirs():
+    extra = [".config/autostart", ".local/bin", ".config/systemd/user", ".local/share/applications"]
+    return user_dirs() + [p for p in (os.path.join(HOME, e) for e in extra) if os.path.isdir(p)]
+
+
+def removable_roots():
+    out = []
+    for base in ("/media/" + USER, "/run/media/" + USER, "/mnt"):
+        try:
+            out += [e.path for e in os.scandir(base) if e.is_dir(follow_symlinks=False)]
+        except OSError:
+            pass
+    return out
+
+
+def walk(root, skip=True, max_depth=40):
+    stack = [(root, 0)]
+    while stack:
+        d, depth = stack.pop()
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        yield d, entries
+        if depth < max_depth:
+            for e in entries:
+                try:
+                    if e.is_dir(follow_symlinks=False) and e.path not in SKIP_PATHS and not (skip and e.name in SKIP_NAMES):
+                        stack.append((e.path, depth + 1))
+                except OSError:
+                    pass
+
+
+#~ Следит за папками и очередью предупреждений.
 class Daemon:
-    """Главный цикл фоновой защиты.
-    Новые и изменённые файлы попадают в очередь с небольшой задержкой, проверяются профилем QUICK,
-    находки по одной показываются в окнах; нерешённые сохраняются в PENDING и переживают перезапуск."""
     MAX_WATCHES = 40000
 
     def __init__(self):
@@ -47,7 +76,6 @@ class Daemon:
         self.notified = set()
         self.mounts = set()
 
-    # ── наблюдение за каталогами ──
     def watch(self, d):
         if len(self.wd) >= self.MAX_WATCHES:
             return
@@ -57,7 +85,6 @@ class Daemon:
             self.wd[w] = d
 
     def add_tree(self, root, since=None):
-        """Ставит наблюдение на всё дерево; если задан since — ставит в очередь файлы, изменённые после него."""
         for d, entries in walk(root):
             self.watch(d)
             if since is not None:
@@ -70,13 +97,11 @@ class Daemon:
                         self.push(e.path, 0)
 
     def push(self, path, delay=0.7):
-        """Ставит файл в очередь проверки; повторное событие откладывает проверку (файл ещё пишется)."""
         if path.endswith(PARTIAL) or any(path.startswith(s + "/") for s in SKIP_PATHS):
             return
         self.queue[path] = time.time() + delay
         self.queue.move_to_end(path)
 
-    # ── находки и окна ──
     def report(self, f):
         key = (f["path"], f["sha"])
         if key in self.seen:
@@ -95,7 +120,7 @@ class Daemon:
             log("cannot save queue: %s" % e)
 
     def pump_windows(self):
-        """Показывает находки по одной: ждёт закрытия текущего окна, затем открывает следующее."""
+        global CUR
         if self.window is not None:
             rc = self.window.poll()
             if rc is None:
@@ -107,7 +132,7 @@ class Daemon:
             self.persist()
         if not self.alerts or time.time() < self.next_try:
             return
-        set_lang(default_lang())
+        CUR = default_lang()
         f = self.alerts[0]
         if f["kind"] == "file" and not os.path.lexists(f["path"]):
             self.alerts.pop(0)
@@ -129,7 +154,6 @@ class Daemon:
         self.window = alert_process(self.current, env, 1, 1 + len(self.alerts))
 
     def read_events(self):
-        """Разбирает события inotify: новые каталоги берутся под наблюдение, файлы — в очередь."""
         try:
             buf = os.read(self.fd, 65536)
         except BlockingIOError:
@@ -156,7 +180,6 @@ class Daemon:
             elif mask & (IN_CLOSE_WRITE | IN_MOVED_TO | IN_ATTRIB):
                 self.push(path)
 
-    # ── главный цикл ──
     def run(self):
         os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
         lock = open(os.path.join(STATE_DIR, "daemon.lock"), "w")
@@ -169,7 +192,6 @@ class Daemon:
             os.nice(10)
         except OSError:
             pass
-        # что изменилось, пока защита была выключена (по последнему heartbeat)
         try:
             last = float(open(HEARTBEAT).read())
         except (OSError, ValueError):
@@ -197,7 +219,6 @@ class Daemon:
             if select.select([self.fd], [], [], timeout)[0]:
                 self.read_events()
             now = time.time()
-            # не больше 20 файлов за итерацию
             for _ in range(20):
                 if not self.queue:
                     break
@@ -227,3 +248,5 @@ class Daemon:
                 except OSError:
                     pass
             self.pump_windows()
+
+

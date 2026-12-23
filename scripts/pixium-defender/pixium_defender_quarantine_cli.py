@@ -1,14 +1,5 @@
-"""Команда quarantine: список файлов в карантине, восстановление и окончательное удаление."""
-import os
-import shutil
-
-from pixium_defender_config import QUAR_DIR, ALLOW
-from pixium_defender_utils import load_json, save_json, clean
-from pixium_defender_i18n import L, tx
-
-
+#~ pixium_defender_quarantine_cli.py: команды карантина
 def quarantine(args):
-    """quarantine [list | restore ID | delete ID]. Восстановленный файл сразу отмечается как безопасный."""
     items = {}
     try:
         for n in sorted(os.listdir(QUAR_DIR)):
@@ -52,3 +43,5 @@ def quarantine(args):
             return 1
     print("pixium-defender quarantine [list | restore ID | delete ID]")
     return 1
+
+

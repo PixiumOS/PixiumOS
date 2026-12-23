@@ -1,55 +1,13 @@
-"""Окно предупреждения об угрозе: оформление (CSS), кнопки действий, подтверждение и выбор языка."""
-import ctypes
-
-from pixium_defender_utils import clean
-from pixium_defender_i18n import LANGUAGES, LANG_INDEX, RTL_LANGS, tx, current_lang, set_lang, save_lang
-from pixium_defender_graphics import LEVEL_COLOR, logo_canvas, icon_canvas, stripe_canvas, meter_canvas
-from pixium_defender_gtk import Gtk
-from pixium_defender_actions import act
-
-# @LV@ заменяется цветом уровня угрозы
-CSS = """
-* { font-family: 'Pixelify Sans', 'Silkscreen', 'Unifont', 'DejaVu Sans Mono', monospace; }
-window { background-color:#181326; color:#e8e3f3; }
-label { color:#e8e3f3; font-size:14px; }
-.level { font-size:22px; font-weight:bold; color:@LV@; }
-.dim { color:#8f88a6; font-size:12px; }
-.card { background-color:#2a2142; border:2px solid #4a3d6e; border-left:6px solid @LV@; box-shadow:4px 4px 0 #0d0916; padding:10px 12px; }
-.name { color:#d8b4fe; font-weight:bold; }
-.cmdbox { background-color:#1e182f; border:2px solid #4a3d6e; border-bottom-width:4px; padding:8px 10px; }
-.cmd { font-family:'Unifont','DejaVu Sans Mono',monospace; font-size:13px; color:#e9d5ff; }
-button { background-image:none; background-color:#181326; color:#e8e3f3; border:2px solid #4a3d6e; border-radius:0;
-         box-shadow:3px 3px 0 #0d0916; padding:7px 12px; text-shadow:none; -gtk-icon-shadow:none; }
-button label { color:inherit; }
-button:hover { background-color:#34285a; }
-button:active { box-shadow:none; }
-button:focus { border-color:#d8b4fe; }
-button.danger { background-color:#dc2626; border-color:#7f1d1d; }
-button.danger:hover { background-color:#ef4444; }
-button.danger label { color:#ffffff; }
-button.accent { background-color:#a855f7; border-color:#6b21a8; }
-button.accent:hover { background-color:#b66cfa; }
-button.accent label { color:#ffffff; }
-button.danger:focus, button.accent:focus { border-color:#ffffff; }
-popover, popover.background { background-color:#3c3c3c; color:#ececec; border:1px solid #6e6e6e; }
-popover label { color:#ececec; font-size:14px; }
-popover .dim { color:#a8a8a8; font-size:12px; }
-popover list, popover row, popover scrolledwindow, popover viewport { background-color:transparent; border-radius:0; }
-popover row:hover { background-color:#555555; }
-popover entry { background-color:#2b2b2b; color:#ececec; border:2px solid #6e6e6e; border-radius:0; box-shadow:none; }
-popover entry:focus { border-color:#bdbdbd; }
-"""
-
-
+#~ pixium_defender_alert_window.py: окно предупреждения
+#~ Показывает окно об одной находке.
 def show_alert(f, index=1, total=1):
-    """Окно предупреждения. Код: 0 — закрыто, 10 — «остальные не показывать», 3 — нет графики.
-    Состояния окна: ask (выбор действия) → confirm (подтверждение удаления/остановки) → done (результат)."""
+    """Окно предупреждения. Код: 0 — закрыто, 10 — «остальные не показывать», 3 — нет графики."""
     try:
         ui = Gtk()
     except (OSError, RuntimeError, AttributeError):
         return 3
     g, level = ui.g, f["level"]
-    g.gtk_widget_set_default_direction(2 if current_lang().split("_")[0] in RTL_LANGS else 1)
+    g.gtk_widget_set_default_direction(2 if CUR.split("_")[0] in RTL_LANGS else 1)
     state = {"mode": "ask", "result": None, "phase": 0, "rc": 0, "confirm": None}
 
     provider = g.gtk_css_provider_new()
@@ -57,7 +15,6 @@ def show_alert(f, index=1, total=1):
     g.gtk_css_provider_load_from_data(provider, css, len(css), None)
     g.gtk_style_context_add_provider_for_screen(ui.gdk.gdk_screen_get_default(), provider, 800)
 
-    # ── каркас окна ──
     win = g.gtk_window_new(0)
     g.gtk_window_set_resizable(win, 0)
     g.gtk_window_set_keep_above(win, 1)
@@ -80,14 +37,12 @@ def show_alert(f, index=1, total=1):
     head = ui.label(cls="level", center=True)
     meter = ui.image(meter_canvas(level))
 
-    # ── причины и совет ──
     card = ui.box(spacing=6)
     ui.css_class(card, "card")
     why = ui.label(cls="name")
     advice = ui.label()
     ui.pack(card, why, advice)
 
-    # ── путь к объекту ──
     pathbox = ui.box(spacing=4)
     ui.css_class(pathbox, "cmdbox")
     obj = ui.label(cls="dim")
@@ -96,7 +51,6 @@ def show_alert(f, index=1, total=1):
         shown += "   [PID %d]" % f["pid"]
     ui.pack(pathbox, obj, ui.label(shown, "cmd", select=True))
 
-    # ── кнопки ──
     status = ui.label(cls="dim", center=True)
     row1, row2 = ui.box(False, 10), ui.box(False, 10)
     for r in (row1, row2):
@@ -154,7 +108,6 @@ def show_alert(f, index=1, total=1):
         g.gtk_container_add(lbox, h)
 
     def lang_filter(row, _data):
-        """Фильтр списка языков по строке поиска (код, родное и английское название)."""
         q = (g.gtk_entry_get_text(search) or b"").decode("utf-8", "replace").strip().lower()
         if not q:
             return 1
@@ -178,14 +131,12 @@ def show_alert(f, index=1, total=1):
     g.gtk_menu_button_set_popover(lang_btn, pop)
 
     def render():
-        """Перерисовывает все тексты на текущем языке и показывает виджеты нужного состояния."""
-        cur = current_lang()
         g.gtk_window_set_title(win, ("Pixium Defender — " + tx("win")).encode())
-        g.gtk_button_set_label(lang_btn, ("🌐 " + LANG_INDEX[cur][1]).encode())
+        g.gtk_button_set_label(lang_btn, ("🌐 " + LANG_INDEX[CUR][1]).encode())
         g.gtk_widget_set_tooltip_text(lang_btn, tx("lang_tip").encode())
         g.gtk_entry_set_placeholder_text(search, tx("lang_search").encode())
         for (code, _n, _e, _g2), ck in zip(LANGUAGES, checks):
-            ui.set_text(ck, "✓" if code == cur else "  ")
+            ui.set_text(ck, "✓" if code == CUR else "  ")
         ui.set_text(head, tx("lv%d" % level))
         lines = []
         for key, inner in f["reasons"]:
@@ -224,18 +175,20 @@ def show_alert(f, index=1, total=1):
 
     def pick_lang(i):
         """Выбор языка из списка: применяется сразу и записывается в общий файл настроек (его читает и EasyHelper)."""
+        global CUR
         code = LANGUAGES[i][0]
         g.gtk_popover_popdown(pop)
 
         def apply():
-            if code == current_lang():
+            global CUR
+            if code == CUR:
                 return
-            set_lang(code)
+            CUR = code
             try:
                 save_lang(code)
             except OSError:
                 pass
-            g.gtk_widget_set_default_direction(2 if current_lang().split("_")[0] in RTL_LANGS else 1)
+            g.gtk_widget_set_default_direction(2 if CUR.split("_")[0] in RTL_LANGS else 1)
             render()
         ui.idle(apply)
 
@@ -254,7 +207,11 @@ def show_alert(f, index=1, total=1):
     ui.clicked(skip, lambda: finish(10))
     ui.connect(win, "delete-event", finish)
 
-    if level >= 3:  # тревожные уровни: бегущая полоса (кадры готовятся заранее)
+    if level >= 3:  # тревожные уровни: бегущая полоса
+        def blink():
+            state["phase"] = (state["phase"] + 1) % 6
+            g.gtk_image_set_from_pixbuf(stripe, ui.pixbuf(stripe_canvas(level, state["phase"])))
+            del ui.keep[-1:]
         frames = [ui.pixbuf(stripe_canvas(level, p)) for p in range(6)]
 
         def blink():
@@ -267,3 +224,5 @@ def show_alert(f, index=1, total=1):
     g.gtk_window_present(win)
     g.gtk_main()
     return state["rc"]
+
+

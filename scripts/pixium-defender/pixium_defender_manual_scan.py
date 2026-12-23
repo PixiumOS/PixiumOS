@@ -1,21 +1,5 @@
-"""Ручное сканирование из терминала: сбор файлов, оценка времени, параллельная проверка, отчёт и окна."""
-import multiprocessing
-import os
-import random
-import signal
-import stat
-import sys
-import time
-
-from pixium_defender_config import HOME
-from pixium_defender_utils import clean, log
-from pixium_defender_i18n import L, tx
-from pixium_defender_rules import RC_NAMES, QUICK, FULL
-from pixium_defender_scanner import scan_file, check_processes
-from pixium_defender_notify import gui_env, has_display, alert_process
-from pixium_defender_fs import SKIP_NAMES, SKIP_PATHS, hot_dirs, removable_roots
-
-# Сетевые и служебные файловые системы при полном сканировании пропускаются
+#~ pixium_defender_manual_scan.py: быстрое и полное сканирование
+# ══════════════════════════ РУЧНОЕ СКАНИРОВАНИЕ ══════════════════════════
 NET_FS = {"nfs", "nfs4", "cifs", "smb3", "smbfs", "fuse.sshfs", "fuse.rclone", "davfs", "fuse.gvfsd-fuse",
           "9p", "ceph", "glusterfs", "afs", "fuse.s3fs"}
 PSEUDO_FS = {"proc", "sysfs", "devtmpfs", "devpts", "cgroup", "cgroup2", "squashfs", "debugfs", "tracefs",
@@ -24,7 +8,6 @@ PSEUDO_FS = {"proc", "sysfs", "devtmpfs", "devpts", "cgroup", "cgroup2", "squash
 
 
 def excluded_mounts():
-    """Точки монтирования, которые не обходим при полном сканировании."""
     out = {"/proc", "/sys", "/dev/pts", "/snap", "/timeshift", "/var/lib/docker", "/var/lib/flatpak/repo"}
     try:
         with open("/proc/mounts") as f:
@@ -47,9 +30,8 @@ def fmt_time(sec):
     return L("%d с", "%d с", "%d s") % s
 
 
+#~ Составляет список файлов для ручной проверки.
 def collect(full, extra_roots=None):
-    """Собирает список (путь, вес) для проверки и число недоступных каталогов.
-    Вес ≈ объём читаемых данных — по нему считаются прогресс и оставшееся время."""
     files, seen, denied = [], set(), 0
     tty = sys.stdout.isatty()
 
@@ -94,7 +76,6 @@ def collect(full, extra_roots=None):
     elif full:
         add_root("/", FULL, 60, exclude=excluded_mounts())
     else:
-        # быстрая проверка: рискованные места, временные папки, флешки, автозапуск системы, недавние файлы в HOME
         for d in hot_dirs():
             add_root(d, QUICK, 6, skip=True)
         for d in ("/tmp", "/var/tmp", "/dev/shm"):
@@ -114,7 +95,6 @@ def collect(full, extra_roots=None):
     return files, denied
 
 
-# ── рабочие процессы пула ──
 _JOB_CFG = QUICK
 
 
@@ -128,9 +108,8 @@ def _worker(item):
     return item, scan_file(item[0], _JOB_CFG)
 
 
+#~ Сканирование из терминала с прогрессом.
 def manual_scan(full, roots=None, gui=True):
-    """Быстрое / полное сканирование или проверка заданных путей.
-    Код возврата: 0 — чисто, 2 — есть находки, 130 — прервано без находок."""
     cfg = FULL if (full or roots is not None) else QUICK
     title = L("ПОЛНОЕ СКАНИРОВАНИЕ", "ПОВНЕ СКАНУВАННЯ", "FULL SCAN") if full else \
         L("ПРОВЕРКА", "ПЕРЕВІРКА", "CHECK") if roots is not None else \
@@ -151,7 +130,6 @@ def manual_scan(full, roots=None, gui=True):
     workers = max(1, min(8, (os.cpu_count() or 2) - 1))
     print(L("Файлов к проверке: %d (%.1f ГБ читаемых данных)", "Файлів до перевірки: %d (%.1f ГБ даних)",
             "Files to scan: %d (%.1f GB to read)") % (len(files), total / 1e9))
-    # оценка времени по небольшой случайной выборке
     if not files:
         estimate = 0
     else:
@@ -169,7 +147,6 @@ def manual_scan(full, roots=None, gui=True):
                               "⏳ Estimated time: %s (refined while running). Stop: Ctrl+C")
                     % fmt_time(estimate * 1.15 + 1)))
 
-    # основной проход (параллельно, если файлов много)
     found, unreadable, done, count = [], 0, 0, 0
     found += check_processes() if roots is None else []
     last = 0
@@ -210,8 +187,6 @@ def manual_scan(full, roots=None, gui=True):
             pool.join()
     if color:
         print("\r\033[K", end="")
-
-    # отчёт
     found.sort(key=lambda f: -f["level"])
     if interrupted:
         print(paint("1;33", L("Сканирование прервано.", "Сканування перервано.", "Scan interrupted.")))
@@ -228,8 +203,6 @@ def manual_scan(full, roots=None, gui=True):
         for key, inner in f["reasons"]:
             print("        • " + tx(key) + (" (%s)" % clean(inner) if inner else ""))
     log("manual scan: %d found" % len(found))
-
-    # окна предупреждений по очереди
     if gui:
         env = gui_env()
         if has_display(env):
@@ -249,3 +222,5 @@ def manual_scan(full, roots=None, gui=True):
     if not gui:
         print(L("Файлы не изменялись.", "Файли не змінювалися.", "No files were modified."))
     return 2
+
+
