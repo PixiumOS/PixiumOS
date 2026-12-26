@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+# an old per-user .sh install overrides this package: set it aside (bookmarks and settings are not touched)
+for h in /home/*; do
+  if grep -qs 'Pixium Browser launcher' "$h/.local/bin/pixium-browser"; then
+    mv -f "$h/.local/bin/pixium-browser" "$h/.local/bin/pixium-browser.old"
+    rm -f "$h/.local/share/applications/pixium-browser.desktop"
+  fi
+done
+exit 0

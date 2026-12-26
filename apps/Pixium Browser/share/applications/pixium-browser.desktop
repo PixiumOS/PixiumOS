@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pixium Browser
+GenericName=Web Browser
+Comment=Pixium Browser, a web browser based on Gecko
+Exec=pixium-browser %U
+Icon=pixium-browser
+Terminal=false
+StartupNotify=true
+StartupWMClass=pixium-browser
+Categories=Network;WebBrowser;
+Keywords=firefox;gecko;browser;web;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;

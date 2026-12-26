@@ -1,0 +1,58 @@
+{
+ "manifest_version": 2,
+ "name": "Pixium Browser",
+ "version": "4.0.2",
+ "description": "Pixel glass start page and Chrome compatibility shim for Pixium Browser",
+ "browser_specific_settings": {
+  "gecko": {
+   "id": "newtab@pixium.local"
+  }
+ },
+ "chrome_url_overrides": {
+  "newtab": "newtab.html"
+ },
+ "permissions": [
+  "storage",
+  "https://ac.ecosia.org/*",
+  "https://api.bing.com/*",
+  "https://duckduckgo.com/*",
+  "https://en.wikipedia.org/*",
+  "https://search.brave.com/*",
+  "https://suggestqueries.google.com/*",
+  "tabs",
+  "cookies",
+  "https://pixium.example.com/*"
+ ],
+ "content_scripts": [
+  {
+   "matches": [
+    "http://*/*",
+    "https://*/*"
+   ],
+   "js": [
+    "compat.js"
+   ],
+   "run_at": "document_start",
+   "all_frames": true,
+   "match_about_blank": true,
+   "world": "MAIN"
+  },
+  {
+   "matches": [
+    "file:///*/pixium_browser/ext/pixium/newtab.html"
+   ],
+   "js": [
+    "bridge.js"
+   ],
+   "run_at": "document_start"
+  }
+ ],
+ "icons": {
+  "128": "icon.png"
+ },
+ "background": {
+  "scripts": [
+   "bg.js"
+  ]
+ }
+}

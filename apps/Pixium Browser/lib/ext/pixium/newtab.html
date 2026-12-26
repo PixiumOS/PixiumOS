@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Tab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="newtab.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="2" seed="11" result="n"/>
+      <feGaussianBlur in="n" stdDeviation="2.2" result="s"/>
+      <feDisplacementMap id="disp" in="SourceGraphic" in2="s" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<canvas id="plasma" width="128" height="72" aria-hidden="true"></canvas>
+
+<main>
+  <div class="brand">
+    <img src="icon.png" alt="" width="92" height="92">
+    <div class="word" id="word" role="img" aria-label="Pixium Browser"></div>
+  </div>
+
+  <form id="f" autocomplete="off" style="position:relative">
+    <div class="search glass">
+      <svg viewBox="0 0 10 10" id="mag" aria-hidden="true"></svg>
+      <input id="q" type="text" spellcheck="false" autofocus placeholder="Search or type a URL" aria-label="Search or type a URL">
+    </div>
+    <ul id="sug" class="glass" role="listbox" aria-label="Search suggestions" hidden></ul>
+  </form>
+
+  <nav class="tiles" id="tiles" aria-label="Shortcuts"></nav>
+</main>
+
+<button id="open" class="glass" aria-controls="drawer" aria-expanded="false">
+  <svg viewBox="0 0 10 10" id="sliders" aria-hidden="true"></svg>
+  Glass settings
+</button>
+
+<section id="drawer" class="glass" aria-label="Glass settings" aria-hidden="true">
+  <div class="dh"><h2>Glass settings</h2><button id="close" type="button">Done</button></div>
+  <div class="rows" id="rows"></div>
+  <div class="foot"><span>Changes apply live and save automatically.</span><button class="reset" id="reset" type="button">Reset</button></div>
+</section>
+
+<script src="js/storage.js"></script>
+<script src="js/engines.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pixel-art.js"></script>
+<script src="js/plasma.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/search.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/boot.js"></script>
+<script src="js/suggestions.js"></script>
+</body>
+</html>
