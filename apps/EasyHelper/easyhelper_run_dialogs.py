@@ -1,11 +1,11 @@
-"""Диалог «Выполнить» и окно системного запуска."""
 import re
-
 from easyhelper_gi import GLib, Gdk, Gtk, Vte
 from easyhelper_i18n import L
-from easyhelper_vte import spawn, style_terminal
+from easyhelper_terminal_utils import spawn, style_terminal
 
 
+ 
+ 
 # ════════════════════════════════════════════════════════════════════
 #  ДИАЛОГ «ВЫПОЛНИТЬ» и СИСТЕМНЫЙ ЗАПУСК
 # ════════════════════════════════════════════════════════════════════

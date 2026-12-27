@@ -1,12 +1,14 @@
-"""Приложение: CSS, смена языка, пересоздание окна."""
-import easyhelper_i18n
 from easyhelper_config import APP_ID
 from easyhelper_gi import Adw, Gdk, Gtk
-from easyhelper_i18n import LANG_INDEX, apply_direction, save_lang, set_lang
-from easyhelper_styles import CSS_DARK, CSS_LIGHT
+from easyhelper_i18n import CUR, apply_direction, set_lang
+from easyhelper_lang_constants import LANG_INDEX
+from easyhelper_settings import save_lang
+from easyhelper_style_palette import CSS_DARK, CSS_LIGHT
 from easyhelper_window import MainWindow
 
 
+ 
+ 
 class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
@@ -30,7 +32,7 @@ class App(Adw.Application):
  
     # ── смена языка (мгновенно, всё встроено, интернет не нужен)
     def set_language(self, code):
-        if code not in LANG_INDEX or code == easyhelper_i18n.CUR:
+        if code not in LANG_INDEX or code == CUR:
             return
         set_lang(code)
         save_lang(code)

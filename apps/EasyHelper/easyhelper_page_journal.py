@@ -1,11 +1,11 @@
-"""Вкладка «Журнал»."""
 import time
-
 from easyhelper_gi import Adw, Gtk
 from easyhelper_i18n import L
 from easyhelper_widgets import make_card
 
 
+ 
+ 
 class JournalPage(Gtk.Box):
     def __init__(self, entries):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=0, margin_end=0, margin_top=0)

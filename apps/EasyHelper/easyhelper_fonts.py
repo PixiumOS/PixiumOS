@@ -1,9 +1,9 @@
-"""Подключение локальных шрифтов (выполняется при импорте)."""
 from pathlib import Path
-
 from easyhelper_config import APP_DIR
 
 
+ 
+ 
 def register_local_fonts():
     """Подключает .ttf/.otf из папок fonts/ (рядом с программой и в ~/.local/share/easyhelper/fonts)."""
     try:

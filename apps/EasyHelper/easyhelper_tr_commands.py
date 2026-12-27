@@ -1,84 +1,10 @@
-"""Словари переводов ru → en / zh: интерфейс, плейсхолдеры, описания команд."""
-
-
-TR = {
-    # категории команд
-    "Обновление системы (APT)": ("System updates (APT)", "系统更新 (APT)"),
-    "Snap / Flatpak / dpkg": ("Snap / Flatpak / dpkg", "Snap / Flatpak / dpkg"),
-    "Файлы и папки": ("Files and folders", "文件和文件夹"),
-    "Информация о системе": ("System information", "系统信息"),
-    "Процессы и службы": ("Processes and services", "进程和服务"),
-    "CacheClean (вкл/выкл)": ("CacheClean (on/off)", "CacheClean（开/关）"),
-    "Полезное": ("Useful tips", "实用技巧"),
-    # названия разделов горячих клавиш
-    "🪟 Окна и рабочие столы": ("🪟 Windows and workspaces", "🪟 窗口和工作区"),
-    "🐚 GNOME Shell": ("🐚 GNOME Shell", "🐚 GNOME Shell"),
-    "🧱 Mutter: мозаика и мониторы": ("🧱 Mutter: tiling and monitors", "🧱 Mutter：平铺与显示器"),
-    "🌊 Wayland": ("🌊 Wayland", "🌊 Wayland"),
-    "🎛 Система и мультимедиа": ("🎛 System and multimedia", "🎛 系统和多媒体"),
-    "⚓ Док": ("⚓ Dock", "⚓ 程序坞"),
-    "⭐ Ваши собственные сочетания": ("⭐ Your custom shortcuts", "⭐ 你的自定义快捷键"),
-    "💻 Терминал и командная строка": ("💻 Terminal and command line", "💻 终端和命令行"),
-    "📝 Общие для программ": ("📝 Common to all apps", "📝 通用应用快捷键"),
-    "Без названия": ("Untitled", "未命名"),
-    # клавиши дока и шаблоны
-    "Показать док (фокус на док)": ("Show the dock (focus the dock)", "显示程序坞（聚焦程序坞）"),
-    "Запустить приложение из дока по номеру (Super+1 … Super+9)":
-        ("Launch app from the dock by number (Super+1 … Super+9)", "按序号启动程序坞中的应用 (Super+1 … Super+9)"),
-    "Перейти на рабочий стол {}": ("Go to workspace {}", "切换到工作区 {}"),
-    "Переместить окно на рабочий стол {}": ("Move window to workspace {}", "将窗口移到工作区 {}"),
-    "Открыть приложение №{} из дока": ("Open app #{} from the dock", "打开程序坞中的第 {} 个应用"),
-    "(отпустить)": ("(release)", "(松开)"),
-    "` (над Tab)": ("` (above Tab)", "` (Tab 上方)"),
-    # терминал
-    "Скопировать в терминале": ("Copy in terminal", "在终端中复制"),
-    "Вставить в терминале": ("Paste in terminal", "在终端中粘贴"),
-    "Новая вкладка терминала": ("New terminal tab", "新建终端标签页"),
-    "Новое окно терминала": ("New terminal window", "新建终端窗口"),
-    "Прервать запущенную команду": ("Interrupt the running command", "中断正在运行的命令"),
-    "Конец ввода / выйти из терминала": ("End of input / exit the terminal", "输入结束 / 退出终端"),
-    "Очистить экран": ("Clear the screen", "清屏"),
-    "Поиск по истории команд": ("Search command history", "搜索命令历史"),
-    "В начало строки": ("Jump to start of line", "跳到行首"),
-    "В конец строки": ("Jump to end of line", "跳到行尾"),
-    "Удалить всё слева от курсора": ("Delete everything left of the cursor", "删除光标左侧所有内容"),
-    "Удалить всё справа от курсора": ("Delete everything right of the cursor", "删除光标右侧所有内容"),
-    "Удалить слово слева": ("Delete the word on the left", "删除左侧的一个单词"),
-    "Автодополнение имён и команд": ("Autocomplete names and commands", "自动补全名称和命令"),
-    "Приостановить программу (вернуть: fg)": ("Suspend the program (resume with: fg)", "暂停程序（用 fg 恢复）"),
-    "Последний аргумент предыдущей команды": ("Last argument of the previous command", "上一条命令的最后一个参数"),
-    # общие
-    "Копировать": ("Copy", "复制"),
-    "Вставить": ("Paste", "粘贴"),
-    "Вырезать": ("Cut", "剪切"),
-    "Отменить действие": ("Undo", "撤销"),
-    "Выделить всё": ("Select all", "全选"),
-    "Поиск на странице / в файле": ("Find on page / in file", "在页面/文件中查找"),
-    "Сохранить": ("Save", "保存"),
-    "Новая вкладка в браузере": ("New browser tab", "新建浏览器标签页"),
-    "Закрыть вкладку": ("Close tab", "关闭标签页"),
-}
-
-
-# Переводы «плейсхолдеров» в командах: <пакет> → <package> / <软件包>
-PH = {
-    "пакет": ("package", "软件包"), "слово": ("word", "关键词"), "файл.deb": ("file.deb", "文件.deb"),
-    "имя": ("name", "名称"), "папка": ("folder", "文件夹"), "откуда": ("from", "源"),
-    "куда": ("to", "目标"), "файл": ("file", "文件"), "текст": ("text", "文本"),
-    "архив.tar.gz": ("archive.tar.gz", "压缩包.tar.gz"), "цель": ("target", "目标"),
-    "ссылка": ("link", "链接"), "PID": ("PID", "PID"), "сервис": ("service", "服务"),
-    "команда": ("command", "命令"),
-}
-
-
+ 
+ 
 # Описания команд: ключ — команда (русский оригинал), значение — (en, zh)
 DESC_TR = {
     "sudo apt update": (
         "Refreshes the LIST of available packages from the repositories. It doesn't change any programs — it just checks what's new.",
         "从软件源刷新可用软件包的列表。不会改动任何程序——只是“看看有什么新东西”。"),
-    "sudo apt upgrade": (
-        "Installs newer versions of already installed programs. Doesn't remove or add anything — a safe update.",
-        "安装已安装程序的新版本。不会删除或新增任何软件包——安全的更新方式。"),
     "sudo apt full-upgrade": (
         "Full upgrade: may remove old and install new packages when needed to update (for example, a new kernel).",
         "完整升级：为完成升级，必要时会删除旧软件包并安装新软件包（例如新内核）。"),
@@ -108,9 +34,6 @@ DESC_TR = {
         "Which packages can be upgraded (after apt update).", "哪些软件包可以升级（需先执行 apt update）。"),
     "sudo apt --fix-broken install": (
         "Tries to fix broken dependencies after a failed installation.", "尝试修复安装失败后损坏的依赖关系。"),
-    "snap list": ("List of programs installed via Snap.", "通过 Snap 安装的程序列表。"),
-    "sudo snap install <пакет>": ("Install a program from the Snap Store.", "从 Snap Store 安装程序。"),
-    "sudo snap refresh": ("Update all snap programs.", "更新所有 snap 程序。"),
     "flatpak list": ("List of Flatpak programs.", "Flatpak 程序列表。"),
     "flatpak update": ("Update all Flatpak programs.", "更新所有 Flatpak 程序。"),
     "sudo dpkg -i <файл.deb>": ("Install a downloaded .deb file manually.", "手动安装已下载的 .deb 文件。"),

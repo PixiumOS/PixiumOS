@@ -1,11 +1,13 @@
-"""Логотип и общие элементы интерфейса."""
 import os
-
 from easyhelper_config import LOGO_PATH
-from easyhelper_gi import Adw, Gdk, GdkPixbuf, Gtk
-from easyhelper_shortcuts import pretty_accel
+from easyhelper_gi import Adw, GLib, Gdk, GdkPixbuf, Gtk
+from easyhelper_i18n import CUR, L
+from easyhelper_lang_constants import LANGUAGES, LANG_INDEX
+from easyhelper_shortcut_utils import pretty_accel
 
 
+ 
+ 
 # ════════════════════════════════════════════════════════════════════
 #  ЛОГОТИП
 # ════════════════════════════════════════════════════════════════════
@@ -67,3 +69,52 @@ def page_scaffold(search_placeholder):
     scroll.set_child(Adw.Clamp(maximum_size=760, child=content))
     outer.append(scroll)
     return outer, search, status, content
+ 
+ 
+def make_lang_button(on_pick):
+    """Кнопка выбора языка со списком и поиском."""
+    cur = LANG_INDEX[CUR]
+    btn = Gtk.MenuButton()
+    btn.set_label("🌐 " + cur[1])
+    btn.set_tooltip_text(L("Язык интерфейса", "Interface language", "界面语言"))
+ 
+    pop = Gtk.Popover()
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=8, margin_bottom=8,
+                  margin_start=8, margin_end=8)
+    search = Gtk.SearchEntry(placeholder_text=L("Поиск языка…", "Search language…", "搜索语言…"))
+    lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+    for code, native, eng, _g in LANGUAGES:
+        row = Gtk.ListBoxRow()
+        h = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4, margin_start=6, margin_end=6)
+        h.append(Gtk.Label(label=native, xalign=0, hexpand=True))
+        if eng != native:
+            h.append(Gtk.Label(label=eng, css_classes=["dim"]))
+        h.append(Gtk.Label(label="✓" if code == CUR else "  "))
+        row.set_child(h)
+        lb.append(row)
+ 
+    def flt(row):
+        q = search.get_text().strip().lower()
+        if not q:
+            return True
+        code, native, eng, _g = LANGUAGES[row.get_index()]
+        return q in (native + " " + eng + " " + code).lower()
+ 
+    lb.set_filter_func(flt)
+    search.connect("search-changed", lambda *_: lb.invalidate_filter())
+ 
+    def activated(_lb, row):
+        code = LANGUAGES[row.get_index()][0]
+        pop.popdown()
+        GLib.idle_add(lambda: (on_pick(code), False)[1])
+ 
+    lb.connect("row-activated", activated)
+    lb.set_activate_on_single_click(True)
+ 
+    sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=360, min_content_width=320)
+    sw.set_child(lb)
+    box.append(search)
+    box.append(sw)
+    pop.set_child(box)
+    btn.set_popover(pop)
+    return btn, "🌐 " + cur[1]

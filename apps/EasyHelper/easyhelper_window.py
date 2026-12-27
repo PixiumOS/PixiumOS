@@ -1,14 +1,15 @@
-"""Главное окно."""
 from easyhelper_gi import Adw, Gtk
-from easyhelper_i18n import L, make_lang_button
+from easyhelper_i18n import L
 from easyhelper_page_commands import CommandsPage
 from easyhelper_page_journal import JournalPage
 from easyhelper_page_sandbox import SandboxPage
 from easyhelper_page_shortcuts import ShortcutsPage
 from easyhelper_run_dialogs import RunDialog, SystemRunWindow
-from easyhelper_widgets import load_logo
+from easyhelper_widgets import load_logo, make_lang_button
 
 
+ 
+ 
 # ════════════════════════════════════════════════════════════════════
 #  ГЛАВНОЕ ОКНО
 # ════════════════════════════════════════════════════════════════════

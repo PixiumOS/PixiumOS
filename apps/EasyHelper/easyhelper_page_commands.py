@@ -1,7 +1,8 @@
-"""Вкладка «Команды»."""
-from easyhelper_commands import COMMANDS
+from easyhelper_commands_data import COMMANDS
 from easyhelper_gi import Gtk
-from easyhelper_i18n import L, T, tr_cmd, tr_desc
+from easyhelper_i18n import L
+from easyhelper_i18n_text import T, tr_cmd, tr_desc
+from easyhelper_important import IMPORTANT_CMDS, IMPORTANT_DETAILS, IMPORTANT_TITLE, PIXIUM_DESC
 from easyhelper_widgets import make_section, page_scaffold
 
 
@@ -18,11 +19,19 @@ class CommandsPage(Gtk.Box):
         outer.set_vexpand(True)
         self.append(outer)
         self.sections = []
-        cats = {}
+        known = {c[1]: (c[2], c[3]) for c in COMMANDS}
+        known["pixium upgrader"] = (PIXIUM_DESC, False)
+        cats = {IMPORTANT_TITLE: [(c, *known[c]) for c in IMPORTANT_CMDS]}
         for cat, cmd, desc, danger in COMMANDS:
-            cats.setdefault(cat, []).append((cmd, desc, danger))
+            if cmd not in IMPORTANT_CMDS:
+                cats.setdefault(cat, []).append((cmd, desc, danger))
         for cat, items in cats.items():
-            box, lb = make_section(T(cat))
+            box, lb = make_section(L("САМЫЕ ВАЖНЫЕ КОМАНДЫ", "MOST IMPORTANT COMMANDS", "最重要的命令")
+                                   if cat == IMPORTANT_TITLE else T(cat))
+            important = cat == IMPORTANT_TITLE
+            if important:
+                box.add_css_class("important")
+                box.get_first_child().add_css_class("important-title")
             rows = []
             for cmd, desc, danger in items:
                 tcmd = tr_cmd(cmd)
@@ -32,6 +41,9 @@ class CommandsPage(Gtk.Box):
                 left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True)
                 left.append(Gtk.Label(label=tcmd, xalign=0, wrap=True, selectable=True, css_classes=["cmd"]))
                 left.append(Gtk.Label(label=tdesc, xalign=0, wrap=True, css_classes=["dim"]))
+                detail = L(*IMPORTANT_DETAILS[cmd]) if important else ""
+                if detail:
+                    left.append(Gtk.Label(label=detail, xalign=0, wrap=True, css_classes=["important-detail"]))
                 btn = Gtk.Button(label=L("▶ Выполнить", "▶ Run", "▶ 执行"), valign=Gtk.Align.CENTER,
                                  css_classes=["accent-btn"])
                 btn.connect("clicked", lambda _b, c=tcmd, d=tdesc, dg=danger: on_run(c, d, dg))
@@ -39,7 +51,7 @@ class CommandsPage(Gtk.Box):
                 h.append(btn)
                 row.set_child(h)
                 lb.append(row)
-                rows.append((row, (tcmd + " " + tdesc).lower()))
+                rows.append((row, (tcmd + " " + tdesc + " " + detail).lower()))
             self.content.append(box)
             self.sections.append((box, rows))
         self.search.connect("search-changed", self.on_search)

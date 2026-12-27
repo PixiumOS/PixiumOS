@@ -1,12 +1,13 @@
-"""Вкладка «Горячие клавиши»."""
 import threading
-
 from easyhelper_gi import GLib, Gtk
 from easyhelper_i18n import L
-from easyhelper_shortcuts import analyze_shortcuts, pretty_accel, terminal_sections
+from easyhelper_shortcut_core import analyze_shortcuts
+from easyhelper_shortcut_utils import pretty_accel, terminal_sections
 from easyhelper_widgets import keycaps_box, make_section, page_scaffold
 
 
+ 
+ 
 class ShortcutsPage(Gtk.Box):
     def __init__(self, on_done=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)

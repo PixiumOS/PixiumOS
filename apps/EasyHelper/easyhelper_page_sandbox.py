@@ -1,17 +1,18 @@
-"""Вкладка «Песочница»."""
 import os
 import signal
 import subprocess
 import threading
-
 from easyhelper_config import CONTAINER
 from easyhelper_gi import GLib, Gtk, Vte
 from easyhelper_i18n import L
-from easyhelper_sandbox import apply_env_messages, bwrap_argv, detect_engine, prepare_files
+from easyhelper_sandbox_engine import bwrap_argv, detect_engine, prepare_files
+from easyhelper_sandbox_messages import apply_env_messages
 from easyhelper_sandbox_scripts import BOOT_SCRIPT
-from easyhelper_vte import spawn, style_terminal, term_feed_child, term_feed_text
+from easyhelper_terminal_utils import spawn, style_terminal, term_feed_child, term_feed_text
 
 
+ 
+ 
 class SandboxPage(Gtk.Box):
     """Страница НЕ закрашена: сквозь терминал виден рабочий стол.
     Полоса статуса сверху и подсказка снизу закрашены непрозрачно."""

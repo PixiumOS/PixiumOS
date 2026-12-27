@@ -1,7 +1,8 @@
-"""Офлайн-таблицы остальных языков (регистрируются при импорте)."""
-from easyhelper_i18n import reg_rows
+from easyhelper_i18n_registry import reg_rows
 
 
+ 
+ 
 # ════════════════════════════════════════════════════════════════════
 #  ОФЛАЙН-ПЕРЕВОДЫ (встроены в файл)
 #  Порядок колонок: English, uk, fr, es, pt, de, fi, id, hi, ko, tr, ja
@@ -362,5 +363,3 @@ reg_rows([
      "→ öneriyi kabul eder, ↑/↓ — geçmiş, Tab — tamamlama",
      "→ 候補を採用、↑/↓ — 履歴、Tab — 補完"),
 ])
- 
-# <<OFFLINE-DATA-END>>
