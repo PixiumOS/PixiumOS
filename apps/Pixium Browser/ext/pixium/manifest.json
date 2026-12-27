@@ -1,7 +1,7 @@
 {
  "manifest_version": 2,
  "name": "Pixium Browser",
- "version": "4.0.2",
+ "version": "1.0",
  "description": "Pixel glass start page and Chrome compatibility shim for Pixium Browser",
  "browser_specific_settings": {
   "gecko": {

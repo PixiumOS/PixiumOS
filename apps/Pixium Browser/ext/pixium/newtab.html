@@ -1,3 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Tab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<style>
 :root{
   --blur:22px; --tint:.12; --sat:1.6; --hl:.6; --px:8px; --speed:1;
   --ease:cubic-bezier(.3,1.5,.5,1); --dur:.32s;
@@ -99,9 +107,61 @@ input[type=range]::-moz-focus-outer{border:0}
 @media (max-width:620px){.tiles{grid-template-columns:repeat(3,1fr)}.brand img{width:64px;height:64px}.rows{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 
-#sug{position:absolute;left:0;right:0;top:calc(100% + 10px);margin:0;padding:8px;list-style:none;z-index:30;max-height:380px;overflow:auto}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 10px);margin:0;padding:8px;list-style:none;z-index:30;max-height:min(380px,calc(50vh - 60px));overflow:auto;scrollbar-width:none;background-color:rgba(8,4,18,.97)}
+main:has(#sug:not([hidden])){z-index:5}
+#sug li{flex:none}
 #sug[hidden]{display:none}
-#sug li{display:flex;align-items:center;gap:12px;padding:10px 16px;font-size:17px;color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sug li::before{content:"";flex:none;width:10px;height:10px;background:rgba(255,255,255,.55);clip-path:polygon(0 30%,30% 30%,30% 0,70% 0,70% 30%,100% 30%,100% 70%,70% 70%,70% 100%,30% 100%,30% 70%,0 70%)}
+#sug li{display:flex;flex:none;align-items:center;gap:14px;padding:4px 16px;line-height:20px;font-size:15px;color:#fff;cursor:pointer;text-shadow:none}
+#sug li svg{flex:none;width:14px;height:14px;shape-rendering:crispEdges;opacity:.6}
+#sug li span{white-space:nowrap;font-weight:400}
+#sug li>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#sug li b{font-weight:800}
+#sug li small{font-size:13px;font-weight:400;opacity:.65}
 #sug li.on,#sug li:hover{background:var(--orange);color:#120800}
-#sug li.on::before,#sug li:hover::before{background:#120800}
+#sug li.on rect,#sug li:hover rect{fill:#120800}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="2" seed="11" result="n"/>
+      <feGaussianBlur in="n" stdDeviation="2.2" result="s"/>
+      <feDisplacementMap id="disp" in="SourceGraphic" in2="s" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<canvas id="plasma" width="128" height="72" aria-hidden="true"></canvas>
+
+<main>
+  <div class="brand">
+    <img src="icon.png" alt="" width="92" height="92">
+    <div class="word" id="word" role="img" aria-label="Pixium Browser"></div>
+  </div>
+
+  <form id="f" autocomplete="off" style="position:relative">
+    <div class="search glass">
+      <svg viewBox="0 0 10 10" id="mag" aria-hidden="true"></svg>
+      <input id="q" type="text" spellcheck="false" autofocus placeholder="Search or type a URL" aria-label="Search or type a URL">
+    </div>
+    <ul id="sug" class="glass" role="listbox" aria-label="Search suggestions" hidden></ul>
+  </form>
+
+  <nav class="tiles" id="tiles" aria-label="Shortcuts"></nav>
+</main>
+
+<button id="open" class="glass" aria-controls="drawer" aria-expanded="false">
+  <svg viewBox="0 0 10 10" id="sliders" aria-hidden="true"></svg>
+  Glass settings
+</button>
+
+<section id="drawer" class="glass" aria-label="Glass settings" aria-hidden="true">
+  <div class="dh"><h2>Glass settings</h2><button id="close" type="button">Done</button></div>
+  <div class="rows" id="rows"></div>
+  <div class="foot"><span>Changes apply live and save automatically.</span><button class="reset" id="reset" type="button">Reset</button></div>
+</section>
+
+<script src="newtab.js"></script>
+</body>
+</html>

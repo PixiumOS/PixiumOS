@@ -120,7 +120,7 @@ PIXIUM_CURL="--progress-bar"
 case "$1" in
     --install-desktop) ensure_desktop force; echo "desktop entry + icon installed"; exit 0 ;;
     --desktop-info) detect_env; echo "OS=$OSID like=$OSLIKE session=$SESS desktop=$DE icon=$(pick_icon) entry=$XDG/applications/pixium-browser.desktop"; exit 0 ;;
-    --version) echo "Pixium Browser 4.0.2 (Firefox $(cat "$RT/current" 2>/dev/null || echo 'not downloaded yet'))"; exit 0 ;;
+    --version) echo "Pixium Browser 1.0 (Firefox $(cat "$RT/current" 2>/dev/null || echo 'not downloaded yet'))"; exit 0 ;;
     --setup-runtime|--update-runtime)
         v="$(latest_version)"; [ -n "$v" ] || { say "could not determine the latest Firefox version"; exit 1; }
         install_runtime "$v"; exit $? ;;
@@ -133,6 +133,12 @@ if [ -n "$CUR" ] && [ "$CUR" != "$BUNDLED" ] && [ -x "$RT/$CUR/firefox" ] && [ "
 else CUR="$BUNDLED"; ENGINE="$APP/engine"; fi
 mkdir -p "$RT"; ( update_check ) >/dev/null 2>&1 &
 ( sleep 8; codec_hint; ensure_desktop ) &   # not needed before the window opens
+
+# once after installing 1.0: show 1.0 in an already downloaded engine too, and drop the cached old scripts
+if [ ! -e "$DATA/.v1.0" ] && [ ! -L "$PROFILE/lock" ]; then
+    mkdir -p "$DATA"; [ "$ENGINE" = "$APP/engine" ] || sh "$APP/rebrand.sh" "$ENGINE" "$APP/pixium.png" >/dev/null 2>&1
+    set -- -purgecaches "$@"; touch "$DATA/.v1.0"
+fi
 
 # Per-start extension copy (the compat script needs the real Firefox version), profile prefs.
 rm -rf "$DATA/ext"; mkdir -p "$DATA/ext" "$PROFILE" || exit 1
