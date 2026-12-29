@@ -1,6 +1,6 @@
 # PixiumOS
 
-<img width="1604" height="904" alt="image" src="https://github.com/user-attachments/assets/a0c21b60-e6fc-4e45-a731-ddbac0eb633c" />
+<img width="1604" height="903" alt="image" src="https://github.com/user-attachments/assets/36248613-f1e3-44b5-b24f-62d14c0f51c1" />
 
 PixiumOS is a rolling-release Linux distribution based on Ubuntu. (THIS IS A FULL-FLEDGED DISTRIBUTION NOT A BUILD/REMIX!)
 It is currently in the early stages of development.
